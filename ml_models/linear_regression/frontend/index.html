@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Tasador de viviendas</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+      }
+
+      main {
+        width: min(100%, 520px);
+        overflow: hidden;
+        border: 1px solid #e5e9f2;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 18px 50px #25365a12;
+      }
+
+      .content {
+        padding: 36px;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: #2563eb;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.7rem, 6vw, 2.15rem);
+      }
+
+      .intro {
+        margin: 12px 0 28px;
+        color: #647087;
+        line-height: 1.6;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 9px;
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+
+      .input-wrap {
+        display: flex;
+        align-items: center;
+        border: 1px solid #cbd3e1;
+        border-radius: 10px;
+        background: #fff;
+      }
+
+      .input-wrap:focus-within {
+        border-color: #2563eb;
+        outline: 3px solid #2563eb20;
+      }
+
+      input {
+        width: 100%;
+        min-width: 0;
+        padding: 13px 14px;
+        border: 0;
+        outline: 0;
+        border-radius: 10px;
+        font: inherit;
+      }
+
+      .unit {
+        padding-right: 14px;
+        color: #647087;
+      }
+
+      button {
+        width: 100%;
+        margin-top: 16px;
+        padding: 14px 18px;
+        border: 0;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #1d4ed8;
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.7;
+      }
+
+      #result {
+        margin-top: 22px;
+        padding: 18px;
+        border-radius: 12px;
+        background: #eff6ff;
+      }
+
+      #result[hidden] {
+        display: none;
+      }
+
+      .result-label,
+      .price-per-meter {
+        margin: 0;
+        color: #52617a;
+        font-size: 0.9rem;
+      }
+
+      .price {
+        margin: 6px 0;
+        color: #1745a3;
+        font-size: clamp(1.6rem, 7vw, 2rem);
+        font-weight: 750;
+        overflow-wrap: anywhere;
+      }
+
+      .error {
+        color: #b42318;
+      }
+
+      .disclaimer {
+        margin: 20px 0 0;
+        color: #748096;
+        font-size: 0.78rem;
+        line-height: 1.5;
+      }
+
+      footer {
+        padding: 18px 24px;
+        border-top: 1px solid #e8ecf3;
+        background: #fafbfe;
+        color: #566178;
+        text-align: center;
+        font-size: 0.86rem;
+        line-height: 1.6;
+      }
+
+      footer p {
+        margin: 0;
+      }
+
+      footer strong {
+        color: #172033;
+      }
+
+      @media (max-width: 480px) {
+        .content {
+          padding: 28px 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="content" aria-labelledby="title">
+        <p class="eyebrow">Estimación de vivienda</p>
+        <h1 id="title">Tasador de inmuebles</h1>
+        <p class="intro">Ingresa el área construida para calcular un valor estimado en pesos colombianos.</p>
+
+        <form id="valuation-form">
+          <label for="area">Área de la vivienda</label>
+          <div class="input-wrap">
+            <input id="area" name="area" type="number" min="1" max="1000" step="0.1" placeholder="Ej. 95" required>
+            <span class="unit" aria-hidden="true">m²</span>
+          </div>
+          <button id="submit" type="submit">Calcular tasación</button>
+        </form>
+
+        <section id="result" aria-live="polite" hidden>
+          <p class="result-label">Valor estimado</p>
+          <p id="price" class="price"></p>
+          <p id="price-per-meter" class="price-per-meter"></p>
+        </section>
+
+        <p class="disclaimer">Estimación demostrativa basada únicamente en el área y los datos de entrenamiento del proyecto. No reemplaza un avalúo profesional.</p>
+      </section>
+
+      <footer>
+        <p><strong>Farid Daniel Cotera Higuita</strong></p>
+        <p>Ficha 3494620 · ADSO</p>
+      </footer>
+    </main>
+
+    <script>
+      const form = document.querySelector("#valuation-form");
+      const areaInput = document.querySelector("#area");
+      const submitButton = document.querySelector("#submit");
+      const result = document.querySelector("#result");
+      const price = document.querySelector("#price");
+      const pricePerMeter = document.querySelector("#price-per-meter");
+      const cop = new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        result.hidden = true;
+        result.classList.remove("error");
+        submitButton.disabled = true;
+        submitButton.textContent = "Calculando...";
+
+        try {
+          const response = await fetch("/api/tasar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ area_m2: Number(areaInput.value) })
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.detail?.[0]?.msg || "Ingresa un área válida entre 0 y 1000 m².");
+          }
+
+          price.textContent = cop.format(data.valor_estimado_cop);
+          pricePerMeter.textContent = `${cop.format(data.valor_por_m2_cop)} por m²`;
+          result.hidden = false;
+        } catch (error) {
+          result.classList.add("error");
+          price.textContent = error.message || "No fue posible conectar con el tasador.";
+          pricePerMeter.textContent = "";
+          result.hidden = false;
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Calcular tasación";
+        }
+      });
+    </script>
+  </body>
+</html>
