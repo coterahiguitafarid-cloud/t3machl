@@ -20,7 +20,7 @@ y_pred = model.predict(x)
 
 #imprimir 
 
-print("coeficiente de regresion: ".model.coef_[0])
+print("coeficiente de regresion: ", model.coef_[0])
 print("Termino independiente: ", model.intercept_)
 
 plt.scatter(x,y, color='red', label='Datos reales')
