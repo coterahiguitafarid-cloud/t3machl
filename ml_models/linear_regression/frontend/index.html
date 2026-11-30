@@ -208,7 +208,9 @@
       </footer>
     </main>
 
+    <script src="/config.js"></script>
     <script>
+      const API_BASE = (window.API_BASE || "").replace(/\/$/, "");
       const form = document.querySelector("#valuation-form");
       const areaInput = document.querySelector("#area");
       const submitButton = document.querySelector("#submit");
@@ -229,7 +231,7 @@
         submitButton.textContent = "Calculando...";
 
         try {
-          const response = await fetch("/api/tasar", {
+          const response = await fetch(`${API_BASE}/api/tasar`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ area_m2: Number(areaInput.value) })
