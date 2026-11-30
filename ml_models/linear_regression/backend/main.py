@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,6 +20,16 @@ model = LinearRegression(fit_intercept=False)
 model.fit(training_areas, training_prices)
 
 app = FastAPI(title="Tasador de viviendas", version="1.0.0")
+
+# Permitir llamadas desde el frontend desplegado en otro dominio
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
