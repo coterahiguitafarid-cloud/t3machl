@@ -42,6 +42,11 @@ def home() -> FileResponse:
     return FileResponse(FRONTEND_DIR / "index.html")
 
 
+@app.get("/config.js")
+def config_js() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "config.js", media_type="application/javascript")
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
