@@ -57,6 +57,8 @@ async def detect(file: UploadFile = File(...)) -> dict:
         gray, scaleFactor=1.1, minNeighbors=5, minSize=(40, 40)
     )
 
+    boxes = [{"x": int(x), "y": int(y), "w": int(w), "h": int(h)} for (x, y, w, h) in faces]
+
     for (x, y, w, h) in faces:
         cv2.rectangle(img, (x, y), (x + w, y + h), (255, 0, 0), 2)
 
@@ -75,4 +77,10 @@ async def detect(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=500, detail="Error al codificar la imagen")
 
     b64 = base64.b64encode(buf.tobytes()).decode("utf-8")
-    return {"faces": int(len(faces)), "image_base64": b64}
+    return {
+        "faces": int(len(faces)),
+        "image_base64": b64,
+        "boxes": boxes,
+        "width": int(img.shape[1]),
+        "height": int(img.shape[0]),
+    }
