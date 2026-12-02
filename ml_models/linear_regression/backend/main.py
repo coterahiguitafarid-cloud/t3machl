@@ -3,14 +3,9 @@ from pathlib import Path
 import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sklearn.linear_model import LinearRegression
 
-
-BASE_DIR = Path(__file__).resolve().parents[1]
-FRONTEND_DIR = BASE_DIR / "frontend"
 
 # Datos de entrenamiento (área m², precio COP). Valores demostrativos coherentes.
 training_areas = np.array([[40], [60], [70], [80], [90], [100], [110], [120], [140], [160]])
@@ -32,21 +27,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
-
 
 class ValuationRequest(BaseModel):
     area_m2: float = Field(gt=0, le=1000)
-
-
-@app.get("/")
-def home() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "index.html")
-
-
-@app.get("/config.js")
-def config_js() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "config.js", media_type="application/javascript")
 
 
 @app.get("/api/health")
