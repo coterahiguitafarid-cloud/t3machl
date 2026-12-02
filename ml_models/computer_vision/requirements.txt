@@ -1,0 +1,6 @@
+# Detector de rostros (web estática con OpenCV.js)
+# No requiere dependencias Python para el despliegue en nginx.
+# Para ejecutar/validar el notebook localmente:
+opencv-python
+matplotlib
+jupyter

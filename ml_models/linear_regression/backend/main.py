@@ -12,11 +12,13 @@ from sklearn.linear_model import LinearRegression
 BASE_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = BASE_DIR / "frontend"
 
-training_areas = np.array([[70], [80], [90], [100], [110], [120], [130], [140], [150]])
+# Datos de entrenamiento (área m², precio COP). Valores demostrativos coherentes.
+training_areas = np.array([[40], [60], [70], [80], [90], [100], [110], [120], [140], [160]])
 training_prices = np.array(
-    [420000000, 800000000, 967000000, 120000000, 150000000, 175000000, 199000000, 210000000, 249000000]
+    [140_000_000, 210_000_000, 245_000_000, 280_000_000, 315_000_000,
+     350_000_000, 385_000_000, 420_000_000, 490_000_000, 560_000_000]
 )
-model = LinearRegression(fit_intercept=False)
+model = LinearRegression()
 model.fit(training_areas, training_prices)
 
 app = FastAPI(title="Tasador de viviendas", version="1.0.0")
@@ -50,6 +52,15 @@ def config_js() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/model-info")
+def model_info() -> dict[str, float | int]:
+    return {
+        "coeficiente": float(model.coef_[0]),
+        "intercepto": float(model.intercept_),
+        "muestras_entrenamiento": int(len(training_areas)),
+    }
 
 
 @app.post("/api/tasar")

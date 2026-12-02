@@ -236,10 +236,12 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ area_m2: Number(areaInput.value) })
           });
-          const data = await response.json();
+          let data;
+          try { data = await response.json(); } catch { throw new Error("Respuesta inválida del servidor."); }
 
           if (!response.ok) {
-            throw new Error(data.detail?.[0]?.msg || "Ingresa un área válida entre 0 y 1000 m².");
+            const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail;
+            throw new Error(detail || "Ingresa un área válida entre 1 y 1000 m².");
           }
 
           price.textContent = cop.format(data.valor_estimado_cop);
@@ -247,7 +249,7 @@
           result.hidden = false;
         } catch (error) {
           result.classList.add("error");
-          price.textContent = error.message || "No fue posible conectar con el tasador.";
+          price.textContent = error.message || "No fue posible conectar con el tasador. Verifica que el backend esté activo.";
           pricePerMeter.textContent = "";
           result.hidden = false;
         } finally {

@@ -5,6 +5,16 @@ __pycache__/
 venv/
 env/
 
+# Entornos / secretos
+.env
+.env.*
+*.env
+
+# Datos y notebooks (no necesarios en imagen)
+data_load/
+*.ipynb
+.ipynb_checkpoints/
+
 # Nested git repo (deployed separately)
 random_forest/
 

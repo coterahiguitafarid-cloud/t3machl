@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detector de Rostros</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --text:#172033; --muted:#647087; --accent:#2563eb; --danger:#b42318; --border:#e5e9f2; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); padding:24px; }
+    main { max-width: 980px; margin: 0 auto; background: var(--card); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(37,54,90,.07); }
+    h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    p { margin: 0 0 16px; color: var(--muted); }
+    .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+    button { padding:10px 14px; border-radius:8px; border:1px solid var(--border); background:#fff; color:var(--text); font-weight:600; cursor:pointer; font-size:.95rem; }
+    button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .stage { position:relative; display:inline-block; max-width:100%; line-height:0; background:#111; border-radius:12px; overflow:hidden; }
+    video, canvas { max-width:100%; height:auto; display:block; }
+    canvas { position:absolute; left:0; top:0; pointer-events:none; }
+    #status { margin-top:12px; font-weight:600; min-height:1.4em; }
+    #status.error { color:var(--danger); }
+    .small { font-size:.85rem; color:var(--muted); margin-top:6px; }
+    code { background:#eef2ff; padding:1px 4px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Detector de rostros</h1>
+    <p>Detección de rostros en vivo con la cámara usando Haar Cascade (OpenCV.js).</p>
+
+    <div class="controls">
+      <button id="btnStart" class="primary" disabled>Cargando OpenCV...</button>
+      <button id="btnStop" disabled>Detener cámara</button>
+    </div>
+
+    <div class="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div id="status">Inicializando...</div>
+    <div class="small">Si lo abres como archivo local, sirve la carpeta por HTTP: <code>py -m http.server 8000</code> y abre <code>http://localhost:8000/index.html</code>.</div>
+  </main>
+
+  <script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady()"></script>
+  <script>
+    const CASCADE_URL = 'haarcascade_frontalface_default.xml';
+    const CASCADE_FILE = 'haarcascade_frontalface_default.xml';
+
+    const video = document.getElementById('video');
+    const overlay = document.getElementById('overlay');
+    const statusEl = document.getElementById('status');
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+
+    let cvReady = false, cascadeLoaded = false, stream = null, detecting = false;
+    let classifier = null, src = null, gray = null, faces = null;
+    let rafId = null;
+
+    function setStatus(msg, err=false) { statusEl.textContent = msg; statusEl.className = err ? 'error' : ''; }
+
+    function onOpenCvReady() {
+      if (window.cv && cv.getBuildInformation) initCv();
+      else cv['onRuntimeInitialized'] = initCv;
+    }
+
+    async function initCv() {
+      cvReady = true;
+      setStatus('OpenCV listo. Cargando clasificador...');
+      try {
+        const res = await fetch(CASCADE_URL);
+        if (!res.ok) throw new Error('No se pudo cargar ' + CASCADE_URL + ' (HTTP ' + res.status + '). Usa un servidor HTTP.');
+        const buf = new Uint8Array(await res.arrayBuffer());
+        try { cv.FS_unlink('/' + CASCADE_FILE); } catch (_) {}
+        cv.FS_createDataFile('/', CASCADE_FILE, buf, true, false, false);
+        cascadeLoaded = true;
+        btnStart.disabled = false;
+        btnStart.textContent = 'Iniciar cámara';
+        setStatus('Listo. Pulsa "Iniciar cámara".');
+      } catch (e) {
+        console.error(e);
+        setStatus('Error: ' + (e.message || e), true);
+        btnStart.textContent = 'Error';
+      }
+    }
+
+    async function startCamera() {
+      if (!cvReady || !cascadeLoaded) return;
+      btnStart.disabled = true;
+      setStatus('Solicitando acceso a la cámara...');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        await new Promise(resolve => {
+          if (video.readyState >= 2 && video.videoWidth) return resolve();
+          video.onloadedmetadata = () => resolve();
+        });
+
+        overlay.width = video.videoWidth;
+        overlay.height = video.videoHeight;
+
+        classifier = new cv.CascadeClassifier();
+        if (!classifier.load('/' + CASCADE_FILE)) throw new Error('No se pudo cargar el clasificador en OpenCV.');
+        src = new cv.Mat(video.videoHeight, video.videoWidth, cv.CV_8UC4);
+        gray = new cv.Mat();
+        faces = new cv.RectVector();
+
+        detecting = true;
+        btnStop.disabled = false;
+        btnStart.textContent = 'Cámara activa';
+        setStatus('Cámara activa. Detectando rostros...');
+        requestAnimationFrame(loop);
+      } catch (e) {
+        console.error(e);
+        setStatus('No se pudo iniciar la cámara: ' + (e.message || e), true);
+        stopCamera();
+        btnStart.disabled = false;
+        btnStart.textContent = 'Iniciar cámara';
+      }
+    }
+
+    function loop() {
+      if (!detecting) return;
+      try {
+        const ctx = overlay.getContext('2d');
+        ctx.drawImage(video, 0, 0, overlay.width, overlay.height);
+        const imageData = ctx.getImageData(0, 0, overlay.width, overlay.height);
+        src.data.set(imageData.data);
+
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+        const msize = new cv.Size(40, 40);
+        const empty = new cv.Size(0, 0);
+        faces.delete(); faces = new cv.RectVector();
+        classifier.detectMultiScale(gray, faces, 1.1, 5, 0, msize, empty);
+
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillStyle = '#00ff00';
+        ctx.font = '24px Arial';
+        for (let i = 0; i < faces.size(); i++) {
+          const f = faces.get(i);
+          ctx.strokeRect(f.x, f.y, f.width, f.height);
+        }
+        ctx.fillText('Rostros detectados: ' + faces.size(), 10, 30);
+        setStatus('Rostros detectados: ' + faces.size());
+      } catch (e) {
+        console.error(e);
+        setStatus('Error en detección: ' + (e.message || e), true);
+        stopCamera();
+        return;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function stopCamera() {
+      detecting = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      video.srcObject = null;
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      if (src) { src.delete(); src = null; }
+      if (gray) { gray.delete(); gray = null; }
+      if (faces) { faces.delete(); faces = null; }
+      if (classifier) { classifier.delete(); classifier = null; }
+      btnStop.disabled = true;
+      btnStart.disabled = !cascadeLoaded;
+      btnStart.textContent = 'Iniciar cámara';
+      if (cascadeLoaded) setStatus('Cámara detenida.');
+    }
+
+    btnStart.addEventListener('click', startCamera);
+    btnStop.addEventListener('click', stopCamera);
+    window.addEventListener('beforeunload', stopCamera);
+  </script>
+</body>
+</html>
