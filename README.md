@@ -16,22 +16,22 @@ Colección de proyectos de Machine Learning listos para demostración y desplieg
 
 ## 🌐 URLs de despliegue
 
-> Reemplaza los placeholders con las URLs reales de Railway/Render cuando despliegues.
-
 | Servicio | URL | Estado |
 |---|---|---|
-| 🏠 Linear Regression - Backend | `https://<linear-backend>.up.railway.app` | ⏳ Pendiente |
-| 🏠 Linear Regression - Frontend | `https://<linear-frontend>.up.railway.app` | ⏳ Pendiente |
-| 👁️ Computer Vision - Web | `https://<computer-vision>.up.railway.app` | ⏳ Pendiente |
+| 🏠 Linear Regression - Backend (API) | https://t3machl-production.up.railway.app | ✅ Desplegado |
+| 🏠 Linear Regression - Frontend | https://frontend-production-3b79b2a2.up.railway.app/ | ✅ Desplegado |
+| 👁️ Computer Vision - Web | https://computervision-production-eb3290cd.up.railway.app | ✅ Desplegado |
+
+> **Nota:** el backend de Linear Regression expone la API (ej. `/api/health`, `/api/tasar`). El frontend consume esta API mediante la variable `API_URL`.
 
 ---
 
 ## 🔐 Variables de entorno
 
 ### 🏠 Linear Regression - Frontend
-| Variable | Requerida | Descripción | Ejemplo |
+| Variable | Requerida | Descripción | Valor / Ejemplo |
 |---|---:|---|---|
-| `API_URL` | ✅ | URL pública del backend de regresión lineal | `https://linear-backend.up.railway.app` |
+| `API_URL` | ✅ | URL pública del backend de regresión lineal | `https://t3machl-production.up.railway.app` |
 | `PORT` | Auto | Puerto inyectado por la plataforma | `8080` |
 
 ### 💬 Chatbot
@@ -93,7 +93,7 @@ machinelearning/
 
 **Frontend** (Railway, servicio separado)
 - Dockerfile: `ml_models/linear_regression/frontend/Dockerfile`
-- Variable requerida: `API_URL=https://<linear-backend>.up.railway.app`
+- Variable requerida: `API_URL=https://t3machl-production.up.railway.app`
 
 ### 👁️ Computer Vision
 
