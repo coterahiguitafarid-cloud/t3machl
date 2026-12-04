@@ -105,8 +105,17 @@ machinelearning/
 ### 💬 Chatbot
 
 - Instalar dependencias: `pip install -r ml_models/chatbot/requirements.txt`
-- Configurar `TELEGRAM_TOKEN`
+- Configurar `TELEGRAM_TOKEN` (por variable de entorno o en `ml_models/chatbot/.env`, ver `.env.example`)
 - Ejecutar: `python ml_models/chatbot/bot.py`
+- Responde preguntas sobre motos (mantenimiento, tipos, seguridad, documentos, etc.).
+  Comandos: `/start`, `/help`, `/categorias`.
+
+**API / Railway**
+- Archivos listos: `ml_models/chatbot/Dockerfile`, `railway.json` y `main.py`.
+- Endpoints: `/`, `/health`, `/status`, `/categorias`.
+- Arranque: `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+- En Railway crear un servicio aparte con **Root Directory = `ml_models/chatbot`**
+  y la variable de entorno `TELEGRAM_TOKEN`.
 
 ---
 
@@ -131,7 +140,10 @@ py -m http.server 8000
 
 ### 💬 Chatbot
 ```bash
-set TELEGRAM_TOKEN=<tu_token>   # Windows PowerShell: $env:TELEGRAM_TOKEN="<tu_token>"
+# Opción 1: archivo .env dentro de ml_models/chatbot/
+#   TELEGRAM_TOKEN=tu_token
+# Opción 2: variable de entorno
+#   Windows PowerShell: $env:TELEGRAM_TOKEN="<tu_token>"
 python ml_models/chatbot/bot.py
 ```
 
